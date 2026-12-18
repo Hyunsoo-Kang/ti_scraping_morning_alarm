@@ -1,0 +1,36 @@
+name: scrape
+
+on:
+  schedule:
+    - cron: "30 23 * * *" # UTC 기준. 한국 시간 매일 08:30
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 구글 챗에 보내지 않고 로그로만 확인
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency: scrape
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      # 예약 실행은 전송이 늦어지지 않도록 테스트를 생략합니다.
+      - if: github.event_name != 'schedule'
+        run: cargo test --locked
+      - if: ${{ inputs.dry_run }}
+        run: cargo run --locked -- --dry-run
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - if: ${{ !inputs.dry_run }}
+        run: cargo run --locked
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_CHAT_WEBHOOK_URL: ${{ secrets.GOOGLE_CHAT_WEBHOOK_URL }}

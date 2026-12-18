@@ -1,0 +1,55 @@
+# 수집 대상 목록. 대상마다 구글 챗 메시지가 하나씩 전송됩니다.
+# source.type
+#   "feed"    : RSS/Atom 피드
+#   "static"  : 일반 HTML  (item, title, link 선택자 필요)
+#   "browser" : JS 렌더링 HTML (item, title, link 선택자 필요)
+# 예: source = { type = "static", item = ".post", title = "h2", link = "a" }
+
+[[targets]]
+name = "☀️ 모닝 IT 브리핑"
+url = "https://feeds.feedburner.com/geeknews-feed" # GeekNews 공식 피드
+limit = 10
+source = { type = "feed" }
+
+# 분류: 글의 제목(없으면 요약)에 keywords 중 하나가 있으면 그 분류의 색 라벨을 붙입니다.
+# 어느 분류에도 맞지 않는 글은 보내지 않습니다. 여러 분류에 맞으면 위에 적은 분류가 됩니다.
+# pinned = true 인 분류는 항상 맨 앞에 보냅니다.
+# introduce = true 인 분류는 요약 대신 무엇인지 설명하는 AI 소개문을 보여줍니다.
+
+[[targets.categories]]
+name = "오픈소스"
+color = "#0F9D58" # 초록
+pinned = true
+introduce = true
+keywords = ["오픈소스", "오픈 소스", "오픈 웨이트", "Show GN", "GitHub", "릴리스"]
+
+[[targets.categories]]
+name = "보안"
+color = "#D93025" # 빨강
+keywords = ["보안", "취약점", "CVE", "해킹", "악성코드", "랜섬웨어", "암호화", "개인정보 유출"]
+
+[[targets.categories]]
+name = "AI"
+color = "#8E44EC" # 보라
+keywords = ["AI", "LLM", "GPT", "OpenAI", "Anthropic", "Claude", "Gemini", "Mistral", "인공지능", "머신러닝", "딥러닝", "음성 모델", "언어 모델"]
+
+[[targets.categories]]
+name = "빅테크"
+color = "#1A73E8" # 파랑
+keywords = ["Google", "구글", "Microsoft", "마이크로소프트", "Apple", "애플", "Amazon", "아마존"]
+
+[[targets.categories]]
+name = "개발"
+color = "#E8710A" # 주황
+keywords = [
+  "소프트웨어", "프로그래밍", "개발자", "코딩", "컴파일러", "프레임워크", "라이브러리", "API", "SDK",
+  "Git", "Python", "Rust", "JavaScript", "TypeScript", "Java", "Go", "PHP", "데이터베이스", "SQL",
+]
+
+[[targets.categories]]
+name = "인프라·기기"
+color = "#00897B" # 청록
+keywords = [
+  "클라우드", "서버", "AWS", "Azure", "GCP", "쿠버네티스", "Kubernetes", "Docker", "Linux", "리눅스", "데스크톱",
+  "브라우저", "반도체", "GPU", "CPU", "NVIDIA", "엔비디아", "로봇", "스마트폰", "Android", "iOS",
+]
