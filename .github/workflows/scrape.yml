@@ -2,7 +2,7 @@ name: scrape
 
 on:
   schedule:
-    - cron: "30 23 * * *" # UTC 기준. 한국 시간 매일 08:30
+    - cron: "30 23 * * 0-4" # UTC 일~목 23:30 = 한국 시간 월~금 08:30 (공휴일 제외)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -16,7 +16,30 @@ permissions:
 concurrency: scrape
 
 jobs:
+  holiday:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      name: ${{ steps.check.outputs.name }}
+    steps:
+      # 구글의 공개 '대한민국 휴일' 캘린더를 확인합니다. 조회에 실패하면 평소처럼 발송합니다.
+      - id: check
+        if: github.event_name == 'schedule'
+        run: |
+          today=$(TZ=Asia/Seoul date +%Y%m%d)
+          url='https://calendar.google.com/calendar/ical/ko.south_korea%23holiday%40group.v.calendar.google.com/public/basic.ics'
+          curl -fsSL --retry 3 --max-time 30 -o holidays.ics "$url" || { echo "::warning::공휴일 조회 실패"; exit 0; }
+          name=$(tr -d '\r' < holidays.ics | awk -v today="$today" '
+            /^BEGIN:VEVENT/ { day = holiday = 0 }
+            /^DTSTART/ { day = ($0 ~ ":" today "$") }
+            /^DESCRIPTION:공휴일/ { holiday = 1 }
+            /^SUMMARY:/ && day && holiday { print substr($0, 9) }' | head -n 1)
+          echo "$today ${name:-공휴일 아님}"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
   scrape:
+    needs: holiday
+    if: needs.holiday.outputs.name == ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
