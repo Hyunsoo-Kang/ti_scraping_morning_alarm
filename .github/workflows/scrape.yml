@@ -2,7 +2,9 @@ name: scrape
 
 on:
   schedule:
-    - cron: "30 23 * * 0-4" # UTC 일~목 23:30 = 한국 시간 월~금 08:30 (공휴일 제외)
+    # 목표는 한국 시간 월~금 08:30 (공휴일 제외) 전송. GitHub 예약 실행은 몇 시간씩 늦게
+    # 시작되기도 해서 05:17 KST (= UTC 일~목 20:17)에 미리 걸어 두고, 아래 대기 단계에서 시각을 맞춘다.
+    - cron: "17 20 * * 0-4"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -41,13 +43,23 @@ jobs:
     needs: holiday
     if: needs.holiday.outputs.name == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 240 # 대기(최대 약 3시간 10분) 포함
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
       # 예약 실행은 전송이 늦어지지 않도록 테스트를 생략합니다.
       - if: github.event_name != 'schedule'
         run: cargo test --locked
+      - run: cargo build --locked
+      - name: 08:28 KST 까지 대기 (스크래핑·요약에 1~2분 걸림)
+        if: github.event_name == 'schedule'
+        run: |
+          wait=$(( $(date -u -d '23:28' +%s) - $(date -u +%s) ))
+          # 이미 지났거나 UTC 자정을 넘겨 시작했으면(남은 시간이 4시간 초과) 바로 보낸다.
+          if [ "$wait" -gt 0 ] && [ "$wait" -le 14400 ]; then
+            echo "${wait}초 대기"
+            sleep "$wait"
+          fi
       - if: ${{ inputs.dry_run }}
         run: cargo run --locked -- --dry-run
         env:
